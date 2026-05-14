@@ -1,0 +1,85 @@
+{
+  "name": "Telegram Media Downloader - yt-dlp",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ]
+      },
+      "id": "telegram-trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL_NAME"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $json;\n\nlet payload = null;\n\nif (update.callback_query) {\n  const callback = update.callback_query;\n  payload = {\n    type: 'callback',\n    chat_id: callback.message?.chat?.id,\n    callback_query_id: callback.id,\n    callback_data: callback.data || '',\n  };\n} else if (update.message) {\n  const message = update.message;\n  payload = {\n    type: 'message',\n    chat_id: message.chat?.id,\n    text: message.text || message.caption || '',\n    username: message.from?.username || '',\n  };\n}\n\nif (!payload || !payload.chat_id) {\n  return [];\n}\n\nconst encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');\n\nreturn [\n  {\n    json: {\n      command: `/opt/yt/bin/python /usr/local/bin/media_bot.py '${encoded}'`,\n      payload,\n    },\n  },\n];"
+      },
+      "id": "build-command",
+      "name": "Build Bot Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{ $json.command }}"
+      },
+      "id": "execute-helper",
+      "name": "Run Media Helper",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Bot Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Bot Command": {
+      "main": [
+        [
+          {
+            "node": "Run Media Helper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "media-bot-template-v1",
+  "triggerCount": 1,
+  "tags": []
+}
