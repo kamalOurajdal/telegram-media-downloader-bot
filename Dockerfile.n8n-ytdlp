@@ -1,0 +1,26 @@
+FROM alpine:latest AS alpine-tools
+
+FROM docker.n8n.io/n8nio/n8n:latest
+
+USER root
+
+COPY --from=alpine-tools /sbin/apk /sbin/apk
+COPY --from=alpine-tools /etc/apk /etc/apk
+COPY --from=alpine-tools /usr/lib/libapk.so* /usr/lib/
+
+RUN apk add --no-cache python3 py3-pip py3-virtualenv ffmpeg tini \
+    && ln -sf "$(command -v tini)" /usr/local/bin/tini \
+    && python3 -m venv /opt/yt \
+    && /opt/yt/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/yt/bin/pip install --no-cache-dir --upgrade yt-dlp requests
+
+COPY media_bot.py /usr/local/bin/media_bot.py
+RUN chmod +x /usr/local/bin/media_bot.py \
+    && mkdir -p /data/media \
+    && chown -R node:node /data/media /opt/yt /usr/local/bin/media_bot.py
+
+ENV YTDLP_BIN=/opt/yt/bin/yt-dlp
+ENV MEDIA_BOT_DATA_DIR=/data/media
+ENV MAX_TELEGRAM_MB=45
+
+USER node
