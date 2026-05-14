@@ -1,0 +1,23 @@
+services:
+  n8n:
+    build:
+      context: .
+      dockerfile: Dockerfile.n8n-ytdlp
+    container_name: n8n-media-bot
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=https://f9d8-197-253-251-150.ngrok-free.app
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://f9d8-197-253-251-150.ngrok-free.app/
+      - NODES_EXCLUDE=[]
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - media_data:/data/media
+
+volumes:
+  n8n_data:
+  media_data:
